@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webhook管理系统 - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f6fa;
+            color: #333;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 1.5rem;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        
+        .nav-links a:hover {
+            background-color: rgba(255,255,255,0.2);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .controls {
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .messages-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .messages-header {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-bottom: 1px solid #e9ecef;
+            font-weight: bold;
+        }
+        
+        .message-item {
+            border-bottom: 1px solid #e9ecef;
+            padding: 1rem;
+            transition: background-color 0.3s;
+        }
+        
+        .message-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .message-id {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .message-timestamp {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .message-source {
+            background: #e9ecef;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.8rem;
+        }
+        
+        .message-content {
+            background: #f8f9fa;
+            padding: 0.75rem;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+        
+        .alert {
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Webhook Dashboard</h1>
+        <div class="nav-links">
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('settings') }}">设置</a>
+            <a href="{{ url_for('logout') }}">登出</a>
+        </div>
+    </div>
+    
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">{{ message_count }}</div>
+                <div class="stat-label">总消息数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="recent-count">
+                    {% set recent_count = messages|selectattr('timestamp')|list|length %}
+                    {{ recent_count if recent_count <= 24 else 24 }}
+                </div>
+                <div class="stat-label">最近消息</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ '/webhook' }}</div>
+                <div class="stat-label">Webhook端点</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div>
+                <button class="btn btn-primary" onclick="refreshMessages()">🔄 刷新</button>
+                <button class="btn btn-primary" onclick="autoRefreshToggle()" id="auto-refresh-btn">⏱️ 自动刷新</button>
+            </div>
+            <button class="btn btn-danger" onclick="clearMessages()">🗑️ 清空消息</button>
+        </div>
+        
+        <div class="messages-container">
+            <div class="messages-header">
+                📨 接收的Webhook消息
+            </div>
+            
+            <div id="messages-list">
+                {% if messages %}
+                    {% for message in messages %}
+                    <div class="message-item">
+                        <div class="message-header">
+                            <span class="message-id">#{{ message.id }}</span>
+                            <span class="message-timestamp">{{ message.timestamp }}</span>
+                            <span class="message-source">{{ message.source_ip }}</span>
+                        </div>
+                        
+                        {% if message.error %}
+                            <div style="color: #e74c3c; font-weight: bold; margin-bottom: 0.5rem;">
+                                ❌ 错误: {{ message.error }}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="message-content">
+                            {% if message.error %}
+                                <strong>错误信息:</strong><br>
+                                <span style="color: #e74c3c;">{{ message.error }}</span><br><br>
+                                <strong>原始数据:</strong><br>
+                                {{ message.data }}
+                            {% else %}
+                                <strong>Data:</strong><br>
+                                {% if message.data %}
+                                    {{ message.data | tojson(indent=2) }}
+                                {% else %}
+                                    无数据
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i>📭</i>
+                        <h3>暂无消息</h3>
+                        <p>Webhook端点: <code>{{ request.url_root }}webhook</code></p>
+                        <p>发送POST请求到上述地址来测试</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let autoRefreshInterval = null;
+        let isAutoRefresh = false;
+        
+        function refreshMessages() {
+            fetch('/api/messages')
+                .then(response => response.json())
+                .then(data => {
+                    updateMessagesDisplay(data.messages);
+                })
+                .catch(error => {
+                    console.error('刷新失败:', error);
+                });
+        }
+        
+        function updateMessagesDisplay(messages) {
+            const messagesList = document.getElementById('messages-list');
+            
+            if (messages.length === 0) {
+                messagesList.innerHTML = `
+                    <div class="empty-state">
+                        <i>📭</i>
+                        <h3>暂无消息</h3>
+                        <p>Webhook端点: <code>${window.location.origin}/webhook</code></p>
+                        <p>发送POST请求到上述地址来测试</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            messagesList.innerHTML = messages.map(message => `
+                <div class="message-item">
+                    <div class="message-header">
+                        <span class="message-id">#${message.id}</span>
+                        <span class="message-timestamp">${message.timestamp}</span>
+                        <span class="message-source">${message.source_ip}</span>
+                    </div>
+                    
+                    ${message.error ? `
+                        <div style="color: #e74c3c; font-weight: bold; margin-bottom: 0.5rem;">
+                            ❌ 错误: ${message.error}
+                        </div>
+                    ` : ''}
+                    
+                    <div class="message-content">
+                        ${message.error ? `
+                            <strong>原始数据:</strong><br>
+                            ${message.data}
+                        ` : `
+                            <strong>Data:</strong><br>
+                            ${message.data ? JSON.stringify(message.data, null, 2) : '无数据'}
+                        `}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function autoRefreshToggle() {
+            const btn = document.getElementById('auto-refresh-btn');
+            
+            if (isAutoRefresh) {
+                clearInterval(autoRefreshInterval);
+                btn.textContent = '⏱️ 自动刷新';
+                btn.style.backgroundColor = '#667eea';
+                isAutoRefresh = false;
+            } else {
+                autoRefreshInterval = setInterval(refreshMessages, 5000);
+                btn.textContent = '⏹️ 停止刷新';
+                btn.style.backgroundColor = '#e74c3c';
+                isAutoRefresh = true;
+            }
+        }
+        
+        function clearMessages() {
+            if (!confirm('确定要清空所有消息吗？')) return;
+            
+            fetch('/api/clear_messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                location.reload();
+            })
+            .catch(error => {
+                console.error('清空失败:', error);
+                alert('清空失败');
+            });
+        }
+    </script>
+</body>
+</html>
